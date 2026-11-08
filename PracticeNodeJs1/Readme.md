@@ -225,3 +225,47 @@ Did npx nodemon app.js successfully start your application, or did you run into 
 
 'DrProfAbdullahKhalidIqbal',
 'I will be a professor with a strong mind on changing the future of Student ,transition them to from earth to Moon!'
+
+
+Read 
+Completed with input: {
+  "path": "C:\\Users\\A1\\Desktop\\Web Development and Designing\\NodeJS\\PracticeNodeJs1\\process.js"
+}
+
+The action check is likely the problem: your code only creates a file when the **first argument is exactly `action`**:
+
+```js
+if (action === 'action')
+```
+
+So run it like this:
+
+```powershell
+node process.js action myfile.txt "Hello world"
+```
+
+Here, `process.argv[2]` is `action`, `[3]` is the filename, and `[4]` is the content. If you’re passing `create` or another word instead, the file won’t be created and the code prints `Invalid Action!`.
+
+Also, `myfile.txt` is created relative to the directory you run the command from—not necessarily beside the script. See the check in `process.js`.
+
+
+Your command uses `create`, but your code only creates a file when the action is exactly `action`:
+
+```js
+if (action === 'action')
+```
+
+Change that check to:
+
+```js
+if (action === 'create')
+    fs.writeFileSync(fileName, fileContent);
+```
+
+Then run:
+
+```powershell
+node process.js create intro.txt "Karachi is the city of light!"
+```
+
+The file will be created in the terminal’s current directory. If you want it next to `process.js`, first navigate to that folder in the terminal.
