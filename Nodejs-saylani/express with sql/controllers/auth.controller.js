@@ -1,0 +1,204 @@
+// Controller file - Handle User Authentication (Signup & Login)
+// Authentication Controller — Signup & Login
+// Purpose: Register new users and allow existing users to log in securely.
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+
+// bcryptjs: Hashes passwords and compares passwords during login.
+// jsonwebtoken: Creates JWT authentication tokens.
+// createUser: Inserts a new user into PostgreSQL.
+// findUserByEmail: Searches for a user using their email.
+// Important: Controllers handle the application logic, while models handle database operations.
+import {
+  createUser,
+  findUserByEmail
+} from "../models/user.model.js";
+
+
+// This function generates a JWT (JSON Web Token).
+// Argument	Purpose
+// { id, email }	User information stored in the token payload.
+// JWT_SECRET	Secret key used to sign the token.
+// expiresIn	Token expiration duration.
+// || "1d" means if JWT_EXPIRES_IN is not defined, the token expires after one day.
+
+// What is JWT?
+// Imagine a user successfully logs in. Instead of asking for their email and password on every request, your server gives them a signed token.
+// Remember: JWT is signed, not encrypted by default. Never put passwords or sensitive information in its payload.
+const generateToken = (user) => {
+  return jwt.sign(
+    {
+      id: user.id,
+      email: user.email
+    },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: process.env.JWT_EXPIRES_IN || "1d"
+    }
+  );
+};
+
+// FOR SIGNUP
+// This is an Express controller function.
+// Two important parameters:
+// - req = Request received from the client.
+// - res = Response sent back to the client.
+export const signup = async (req, res) => {
+  try {
+    // Extract user information - req.body contains data sent by the frontend.
+    // {
+    // "name": "Ali",
+    // "email": "ali@gmail.com",
+    // "password": "mypassword123"
+    // } Destructuring extracts these three values.
+    const { name, email, password } = req.body;
+
+
+    // Validate required fields
+    // If any required field is missing, the server returns HTTP 400 (Bad Request).
+    // return stops the remaining signup function from executing.
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required"
+      });
+    }
+
+    // Rejects passwords shorter than eight characters.
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 8 characters"
+      });
+    }
+    // Check whether the email already exists - The model searches PostgreSQL for an existing user with that email.
+    const existingUser = await findUserByEmail(email);
+    // HTTP 409 means Conflict.
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: "Email already registered"
+      });
+    }
+    // Hash the password
+    // Instead of storing that original password, bcrypt produces a password hash.
+    // 12 represents the bcrypt cost factor (salt rounds).
+    // The higher the cost, the more computationally expensive the hashing operation
+    const hashedPassword = await bcrypt.hash(password, 12);
+    // Create the user
+    // Calls the model function to insert the user into PostgreSQL.
+    const result = await createUser(
+      name,
+      email,
+      hashedPassword
+    );
+    
+    // PostgreSQL returns the inserted record, and rows[0] accesses its first row.
+    const user = result.rows[0];
+    // Generate JWT (Creates an authentication token for the newly registered user)
+    const token = generateToken(user);
+
+    // Send response
+    // HTTP 201 means Created.
+    // The frontend receives the success message, token, and user information.
+    res.status(201).json({
+      success: true,
+      message: "Registration successful",
+      token,
+      user
+    });
+
+
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      success: false,
+      message: "Signup failed"
+    });
+  }
+};
+
+// FOR LOGIN
+// Login follows a similar process, but instead of creating a new user, it verifies an existing user.
+export const login = async (req, res) => {
+  try {
+    // Extract credentials
+    const { email, password } = req.body;
+
+    // Validate inputs
+    // If either is missing, return HTTP 400.
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and password required"
+      });
+    }
+
+    // Find the user
+    const user = await findUserByEmail(email);
+
+    // If no user exists, return HTTP 401 (Unauthorized)
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password"
+      });
+    }
+
+    // Compare passwords
+    // Why?
+    // Because we never need to decrypt the stored password. Bcrypt compares the entered password against the stored hash.
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      user.password
+    );
+
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password"
+      });
+    }
+
+    // Generate token(If the password is correct, generate a JWT.)
+    const token = generateToken(user);
+
+    // Return response
+    // Notice that the login response deliberately excludes user.password.
+    // That's good security practice.
+    res.json({
+      success: true,
+      message: "Login successful",
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email
+      }
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      success: false,
+      message: "Login failed"
+    });
+  }
+};
+
+
+// You generate a JWT during both signup and login because each flow creates a separate authenticated session or request chain, and the client needs a token right away to access protected routes without re-entering credentials.
+
+// Why it happens in both places
+
+// • After signup: Once the server saves the new user, issuing a JWT lets the user enter the app immediately instead of forcing them to go back to the login screen and type their password a second time.
+// • After login: When a returning user signs in and passes credential checks, the server issues a fresh JWT for that new login session.
+// • Stateless requests: Because HTTP doesn't remember previous requests on its own, the client attaches the JWT to later requests so the server knows who is calling.
+
+// When you might skip one
+
+// • Email/account verification required: If a new user isn't allowed into protected features until they verify their email or get approved, you can hold off on issuing a JWT at signup and only issue it at login (or once verified).
+// • Shared helper function: You usually don't write duplicate token logic—both /signup and /login simply call the same generateToken(user) helper once the user record is saved or verified.
+// Are you building this in a specific framework or language (like Node/Express, Django, or Spring), or deciding whether to require email verification before issuing a token?
