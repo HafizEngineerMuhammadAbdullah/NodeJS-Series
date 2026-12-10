@@ -187,3 +187,14 @@ export const getProducts = async (req, res) => {
     });
   }
 };
+
+
+// Product management
+// - req.files → Uploaded files.
+// - JSON.parse() → Converts JSON string into JavaScript data.
+// - Array.isArray() → Checks whether a value is an array.
+// - .map() → Transforms array elements.
+// - req.protocol → HTTP/HTTPS protocol.
+// - req.get("host") → Request hostname.
+// - result.rows[0] → First returned database record.
+// - 23505 → PostgreSQL unique constraint violation.
