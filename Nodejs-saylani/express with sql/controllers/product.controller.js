@@ -59,9 +59,16 @@ export const addProduct = async (req, res) => {
         success: false,
         message: "Please upload jacket images"
       });
-    } 
+    }
 
     // Convert sizes into an array
+
+    // The `sizes` value must be **valid JSON**. JSON requires double quotes around strings, so enter this in Postman under **Body → form-data**:
+    // - **Key:** `sizes`
+    // - **Type:** `Text`
+    // - **Value:** `["S", "M", "L", "XL"]`
+
+    // `['S', 'M', 'L', 'XL']` uses single quotes, which `JSON.parse()` rejects. Make sure the key is `sizes` and its type is **Text**, not File.
     let parsedSizes = [];
 
     // This is particularly important.
@@ -107,7 +114,7 @@ export const addProduct = async (req, res) => {
     //  stock_quantity: stock_quantity || 0
     //  If the frontend doesn't provide a stock quantity, the backend uses 0.
     //  Note: JavaScript's || also replaces other falsy values, so it treats an empty value and zero alike. Here, both result in zero.
-   
+
     // Notice these two important lines:
     // 1. user_id: req.user.id
     // Where does req.user come from?
