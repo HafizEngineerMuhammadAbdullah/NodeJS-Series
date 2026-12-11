@@ -59,7 +59,7 @@ export const addProduct = async (req, res) => {
         success: false,
         message: "Please upload jacket images"
       });
-    }
+    } 
 
     // Convert sizes into an array
     let parsedSizes = [];

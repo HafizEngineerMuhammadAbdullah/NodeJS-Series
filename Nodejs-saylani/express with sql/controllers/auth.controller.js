@@ -291,3 +291,14 @@ export const login = async (req, res) => {
 // • Email/account verification required: If a new user isn't allowed into protected features until they verify their email or get approved, you can hold off on issuing a JWT at signup and only issue it at login (or once verified).
 // • Shared helper function: You usually don't write duplicate token logic—both /signup and /login simply call the same generateToken(user) helper once the user record is saved or verified.
 // Are you building this in a specific framework or language (like Node/Express, Django, or Spring), or deciding whether to require email verification before issuing a token?
+
+
+
+// {
+//     "name" : "Dr Muhammad Abdullah",
+//     "email" : "abdullahkhan@gmail.com",
+//     "password" : "abdul123"
+// }
+
+
+// eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NSwiZW1haWwiOiJhYmR1bGxhaGtoYW5AZ21haWwuY29tIiwiaWF0IjoxNzk3MDQxODcxLCJleHAiOjE3OTcxMjgyNzF9.5wbpDyCq6rqts316safNnwsQmIN3e7Qx3Tr44sPYJhg

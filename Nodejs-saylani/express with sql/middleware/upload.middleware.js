@@ -30,9 +30,6 @@ import multer from "multer";
 // Multer generates filenames for the stored files.
 // Your previous controller uses: req.files
 // Where does that come from? Exactly! Multer.
-const imageUrls = req.files.map(file =>
-  `${req.protocol}://${req.get("host")}/uploads/${file.filename}`
-);
 
 
 // For example: const imageUrls = req.files.map(file =>

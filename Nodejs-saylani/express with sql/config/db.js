@@ -125,6 +125,9 @@ export const initializeDatabase = async () => {
           name VARCHAR(100) NOT NULL,
           email VARCHAR(150) UNIQUE NOT NULL,
           password TEXT NOT NULL,
+          phone_no VARCHAR(20),
+          address TEXT,
+          role VARCHAR(50) DEFAULT 'user',
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
       `);
@@ -166,7 +169,7 @@ export const initializeDatabase = async () => {
           image_url TEXT[],
 
           stock_quantity INTEGER DEFAULT 0, -- This means the default stock quantity is 0
-
+         
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
           updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );

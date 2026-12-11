@@ -1,3 +1,41 @@
+4. Overall backend architecture
+Now connect everything we've learned:
+Frontend
+
+Sends HTTP requests
+
+
+Express server (server.js)
+
+Receives requests and directs them to routes
+
+
+Routes
+
+Select the appropriate controller and middleware
+
+
+Middleware (when required)
+
+Authentication, image uploads, etc.
+
+
+Controllers
+
+Business logic and request/response handling
+
+
+Models
+
+Execute SQL queries
+
+
+PostgreSQL Database
+
+Stores users and products
+
+
+
 JWT authentication flow
 User logs in with email and password
            |
@@ -203,3 +241,80 @@ Multer
 - req.files contains uploaded file information when using .array().
 - upload.array("images", 5) accepts up to five files under the images field.
 - Multer processes files before the controller executes.
+
+In an Express backend, CORS (Cross-Origin Resource Sharing) is a security mechanism—usually implemented via the official cors middleware package—that adds specific HTTP headers to your server's responses to tell web browsers which external frontend origins are allowed to read data from your API. [1] (https://expressjs.com/en/resources/middleware/cors/), [2] (https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+
+Why it is needed
+
+• Browser Same-Origin Policy. By default, web browsers block frontend JavaScript from making API requests to a different origin (a combination of protocol, domain, and port). [1] (https://medium.com/@mdburkee/understanding-cors-in-full-stack-development-be39e742d948), [2] (https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+• Local development mismatches. Even if both apps run on your machine, a frontend at http://localhost:5173 calling an Express API at http://localhost:5000 counts as a cross-origin request because the ports differ. [1] (https://www.youtube.com/watch?v=fMwo0LBIlhY&t=53)
+• Browser-only enforcement. Tools like Postman, cURL, or other backend servers ignore CORS completely. Your Express server still processes incoming requests unless you explicitly reject them, but the browser blocks the frontend from seeing the response if the proper headers are missing. [1] (https://expressjs.com/en/resources/middleware/cors/), [2] (https://www.youtube.com/watch?v=4KHiSt0oLJ0&t=32), [3] (https://www.youtube.com/shorts/qRp4AepVjl4)
+
+How to use it in Express
+
+1. Install the package. Run npm install cors in your backend project.
+2. Enable it globally or selectively. Import and register it in your Express app before defining your routes: [1] (https://dev.to/husnain/what-are-cors-and-how-to-configure-it-in-node-4c3n), [2] (https://www.youtube.com/watch?v=fMwo0LBIlhY&t=53)
+javascript
+const express = require('express');
+const cors = require('cors');
+const app = express();
+
+// Option 1: Allow requests from ANY origin (good for quick testing/public APIs)
+app.use(cors());
+
+// Option 2: Restrict to a specific frontend origin (recommended for production)
+app.use(cors({
+  origin: 'http://localhost:5173',
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  credentials: true // Required if sending cookies or Authorization headers
+}));
+
+app.get('/api/data', (req, res) => {
+  res.json({ message: 'Success!' });
+});
+Use code with caution.
+
+Key CORS headers configured by Express
+
+• Access-Control-Allow-Origin. Specifies which domain(s) can access the resource (e.g., http://localhost:5173 or * for all). [1] (https://expressjs.com/en/resources/middleware/cors/), [2] (https://dev.to/husnain/what-are-cors-and-how-to-configure-it-in-node-4c3n), [3] (https://www.youtube.com/watch?v=4KHiSt0oLJ0&t=32)
+• Access-Control-Allow-Methods. Lists allowed HTTP methods (GET, POST, PUT, DELETE, etc.). [1] (https://docs.nestjs.com/security/cors), [2] (https://expressjs.com/en/resources/middleware/cors/)
+• Access-Control-Allow-Credentials. Allows the browser to include cookies or auth headers with cross-origin requests (cannot be used alongside a wildcard * origin). [1] (https://konghq.com/blog/learning-center/what-is-cors-cross-origin-resource-sharing), [2] (https://expressjs.com/en/resources/middleware/cors/)
+Are you currently troubleshooting a specific CORS error, or do you need help configuring CORS for cookies/authentication or multiple frontend domains? Let me know your setup and I can give you the exact Express configuration.
+
+
+
+Read 
+Completed with input: {
+  "path": "C:\\Users\\A1\\Desktop\\Web Development and Designing\\NodeJS\\Nodejs-saylani\\express with sql\\controllers\\product.controller.js"
+}
+
+Search for `upload|multer|productImage|image|file`
+
+Find files matching `**/*`
+
+Read 
+Completed with input: {
+  "path": "C:\\Users\\A1\\Desktop\\Web Development and Designing\\NodeJS\\Nodejs-saylani\\express with sql\\routes\\product.routes.js"
+}
+
+Read 
+Completed with input: {
+  "path": "C:\\Users\\A1\\Desktop\\Web Development and Designing\\NodeJS\\Nodejs-saylani\\express with sql\\middleware\\upload.middleware.js"
+}
+
+Read 
+Completed with input: {
+  "path": "C:\\Users\\A1\\Desktop\\Web Development and Designing\\NodeJS\\Nodejs-saylani\\express with sql\\server.js"
+}
+
+Use **`images`**, not `file`. Your route is configured to accept files under the field name `images` (up to 5 files) in `product.routes.js`.
+
+In Postman:
+
+1. Set the request to **POST** `http://localhost:5000/api/products`.
+2. Under **Body → form-data**, add a row with key **`images`**. Change its type from **Text** to **File**, then choose your image. For multiple images, add more rows using the same key.
+3. Add the required text fields: `product_number`, `name`, and `price`. Include a valid Bearer token under **Authorization**.
+4. If you send `sizes`, enter a JSON array, for example `["S","M","L"]`.
+5. Let Postman set the multipart `Content-Type` header automatically; don’t set it manually.
+
+Using the key `file` won’t match the route’s `upload.array("images", 5)` configuration. If you still get a 400, check the response message: the controller also returns 400 when required product fields are missing, no image file was received, or `sizes` isn’t valid JSON. The accepted upload key and image-required check are shown in `product.controller.js`.
